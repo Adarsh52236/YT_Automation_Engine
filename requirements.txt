@@ -1,0 +1,21 @@
+# Voiceover (free Microsoft Edge neural TTS, no API key required)
+edge-tts>=6.1.12
+python-dotenv>=1.0.1
+
+# Word-level captions
+faster-whisper>=1.0.3
+
+# Local AI Image Generation (SDXL-Turbo)
+torch>=2.4.0
+diffusers>=0.30.0
+transformers>=4.44.0
+accelerate>=0.34.0
+safetensors>=0.4.5
+Pillow>=10.4.0
+
+# Audio/FFmpeg helper fallback
+imageio-ffmpeg>=0.5.1
+
+# YouTube Data API v3 Upload
+google-api-python-client>=2.150.0
+google-auth-oauthlib>=1.2.1
