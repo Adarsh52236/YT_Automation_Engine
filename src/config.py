@@ -70,6 +70,8 @@ class Settings:
     credentials_dir: Path = ROOT_DIR / "credentials"
     client_secrets_path: Path = ROOT_DIR / "credentials" / "client_secrets.json"
     yt_privacy_status: str = os.getenv("YT_PRIVACY_STATUS", "public")
+    groq_api_key: str = os.getenv("GROQ_API_KEY", "")
+    groq_model: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
     ffmpeg_bin: str = find_ffmpeg()
 
 
