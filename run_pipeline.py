@@ -15,7 +15,7 @@ from src.models import Story, StoryPart
 from src.renderer import render_short
 from src.tts import generate_voiceover
 from src.uploader import upload_part_to_youtube
-from src.visuals import generate_scene_images
+from src.visuals import generate_scene_images, generate_scenes_wan
 
 # Serialize local GPU stages (Whisper + SDXL-Turbo) to prevent 6 GB VRAM OOM across 4 workers
 _GPU_LOCK = threading.Lock()
@@ -99,20 +99,29 @@ def _render_part(
             device_pref=settings.whisper_device,
         )
 
-        _log(channel.channel_id, f"Story {story.story_id} Part {part.part_number}: SDXL-Turbo visuals")
-        image_paths = generate_scene_images(
-            scenes=part.scenes,
-            work_dir=part_dir,
-            settings=settings,
-            seed=seed + story.story_id * 100 + part.part_number * 10,
-        )
+        if settings.visual_backend == "local_wan":
+            _log(channel.channel_id, f"Story {story.story_id} Part {part.part_number}: Wan 2.1 (1.3B) T2V")
+            visual_paths = generate_scenes_wan(
+                scenes=part.scenes,
+                work_dir=part_dir,
+                settings=settings,
+                seed=seed + story.story_id * 100 + part.part_number * 10,
+            )
+        else:
+            _log(channel.channel_id, f"Story {story.story_id} Part {part.part_number}: SDXL-Turbo visuals")
+            visual_paths = generate_scene_images(
+                scenes=part.scenes,
+                work_dir=part_dir,
+                settings=settings,
+                seed=seed + story.story_id * 100 + part.part_number * 10,
+            )
 
     bgm_path = _pick_bgm(settings.music_dir, channel.channel_id)
     final_video = part_dir / "final_short.mp4"
     _log(channel.channel_id, f"Story {story.story_id} Part {part.part_number}: FFmpeg render")
     render_short(
         scenes=part.scenes,
-        image_paths=image_paths,
+        image_paths=visual_paths,
         durations=durations,
         narration_audio=narration_audio,
         captions_ass=captions_ass,
@@ -192,7 +201,13 @@ def _run_channel_worker(
                     error=str(exc),
                 )
                 _log(channel.channel_id, f"ERROR on Story {story.story_id} Part {part.part_number}: {exc}")
-                break
+                return {
+                    "channel_id": channel.channel_id,
+                    "channel": channel,
+                    "stories": len(assigned),
+                    "rendered_parts": completed_parts,
+                    "rendered_today": rendered_today,
+                }
 
     return {
         "channel_id": channel.channel_id,
@@ -204,9 +219,9 @@ def _run_channel_worker(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run 4-channel parallel AI Shorts generation pipeline.")
+    parser = argparse.ArgumentParser(description="Run single-channel (or multi-channel) AI Shorts generation pipeline.")
     parser.add_argument("--dataset", default=None, help="Path to stories JSON/JSONL (default: data/stories.json)")
-    parser.add_argument("--channels", type=int, default=4, help="Number of parallel channels (default: 4)")
+    parser.add_argument("--channels", type=int, default=1, help="Number of parallel channels (default: 1)")
     parser.add_argument("--lang", choices=["hi", "en"], default="hi", help="Narration & caption language (default: hi)")
     parser.add_argument("--rate", default="+5%", help="TTS speaking rate (default: +5%%)")
     parser.add_argument("--seed", type=int, default=42, help="Base random seed for SDXL-Turbo")

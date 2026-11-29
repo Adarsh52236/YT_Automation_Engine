@@ -10,6 +10,8 @@ from dotenv import load_dotenv
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT_DIR / ".env")
+os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+os.environ.setdefault("HF_HUB_ENABLE_HF_TRANSFER", "1")
 
 
 def find_ffmpeg() -> str:
@@ -41,7 +43,7 @@ class ChannelConfig:
 
 @dataclass(frozen=True)
 class Settings:
-    visual_backend: str = os.getenv("VISUAL_BACKEND", "local_sdxl")
+    visual_backend: str = os.getenv("VISUAL_BACKEND", "local_wan")
 
     tts_voice_hi: str = os.getenv("TTS_VOICE_HI", "hi-IN-MadhurNeural")
     tts_voice_en: str = os.getenv("TTS_VOICE_EN", "en-US-ChristopherNeural")
@@ -50,6 +52,13 @@ class Settings:
     sd_steps: int = int(os.getenv("SD_STEPS", "4"))
     sd_width: int = int(os.getenv("SD_WIDTH", "576"))
     sd_height: int = int(os.getenv("SD_HEIGHT", "1024"))
+
+    wan_model_id: str = os.getenv("WAN_MODEL_ID", "Wan-AI/Wan2.1-T2V-1.3B-Diffusers")
+    wan_steps: int = int(os.getenv("WAN_STEPS", "30"))
+    wan_frames: int = int(os.getenv("WAN_FRAMES", "81"))
+    wan_width: int = int(os.getenv("WAN_WIDTH", "480"))
+    wan_height: int = int(os.getenv("WAN_HEIGHT", "832"))
+    wan_guidance: float = float(os.getenv("WAN_GUIDANCE", "5.0"))
 
     whisper_model: str = os.getenv("WHISPER_MODEL", "small")
     whisper_device: str = os.getenv("WHISPER_DEVICE", "auto")

@@ -73,19 +73,44 @@ def render_short(
     clips_dir.mkdir(parents=True, exist_ok=True)
 
     clip_paths: list[Path] = []
-    for scene, img_path, dur in zip(scenes, image_paths, durations):
+    for scene, src_path, dur in zip(scenes, image_paths, durations):
         frames = max(1, int(round(dur * FPS)))
         clip_path = clips_dir / f"clip_{scene.index:02d}.mp4"
-        vf = _motion_filter(scene.motion, frames) + ",format=yuv420p"
 
-        subprocess.run(
-            [
+        if src_path.suffix.lower() in {".mp4", ".mov", ".webm"}:
+            # LTX-Video motion clip: upscale to 1080x1920 and loop/fit cleanly to exact voiceover duration
+            vf = f"scale={OUT_W}:{OUT_H}:flags=lanczos,fps={FPS},format=yuv420p"
+            cmd_clip = [
+                ffmpeg_bin,
+                "-y",
+                "-stream_loop",
+                "-1",
+                "-i",
+                str(src_path),
+                "-vf",
+                vf,
+                "-t",
+                f"{dur:.3f}",
+                "-r",
+                str(FPS),
+                "-an",
+                "-c:v",
+                "libx264",
+                "-preset",
+                "fast",
+                "-crf",
+                "20",
+                str(clip_path),
+            ]
+        else:
+            vf = _motion_filter(scene.motion, frames) + ",format=yuv420p"
+            cmd_clip = [
                 ffmpeg_bin,
                 "-y",
                 "-loop",
                 "1",
                 "-i",
-                str(img_path),
+                str(src_path),
                 "-vf",
                 vf,
                 "-t",
@@ -99,7 +124,10 @@ def render_short(
                 "-crf",
                 "20",
                 str(clip_path),
-            ],
+            ]
+
+        subprocess.run(
+            cmd_clip,
             check=True,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
